@@ -6,7 +6,7 @@ Test script for CatEnergy package
 from pathlib import Path
 import unittest
 
-from cathub.cat_energy.conversion import formula_to_chemical_symbols, \
+from catenergy.conversion import formula_to_chemical_symbols, \
     get_catmap_style_species
 
 
@@ -37,8 +37,8 @@ class CatEnergyTestCase(unittest.TestCase):
                              {'O': 2, 'C': 2, 'H': 1}]
         chemical_symbols_dict_list = []
         for index, species_value in enumerate(species_list):
-            chemical_symbols_dict_list[index] = formula_to_chemical_symbols(
-                                                                species_value)
+            chemical_symbols_dict_list.append(
+                formula_to_chemical_symbols(species_value))
 
         for index, result_dict in enumerate(result_check_list):
             assert result_dict == chemical_symbols_dict_list[index]
@@ -54,8 +54,8 @@ class CatEnergyTestCase(unittest.TestCase):
                              ('H2gas', 0.5)]
         catmap_species_list = []
         for index, species_value in enumerate(species_list):
-            catmap_species_list[index] = get_catmap_style_species(
-                                                                species_value)
+            catmap_species_list.append(
+                get_catmap_style_species(species_value))
 
         for index, result_tuple in enumerate(result_check_list):
             assert result_tuple == catmap_species_list[index]
