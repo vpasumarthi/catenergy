@@ -26,7 +26,6 @@ Acceptance:
 ### M1 - Public release
 
 Acceptance:
-- [ ] CatHub maintainers told about the standalone package
 - [ ] Repository public
 - [ ] Tests cover free-energy corrections for gases, adsorbates and transition states
 
