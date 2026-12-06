@@ -1,7 +1,1 @@
-import warnings
-
-warnings.warn(
-    "cathub.cat_energy is deprecated and will be removed in a future version.",
-    DeprecationWarning,
-    stacklevel=2,
-)
+"""CatEnergy: free-energy corrections for catalytic reaction networks and CatMAP input files."""
