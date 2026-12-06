@@ -7,11 +7,15 @@ A standalone Python package that turns Catalysis-Hub DFT energies into potential
 ## Current Status
 
 - **Status:** active
-- **Next action:** Decide when to make the repository public, then add unit tests for the gas, adsorbate and transition-state free energies.
+- **Next action:** Add unit tests for the gas, adsorbate and transition-state free-energy corrections.
 
 Details:
 - Working: runs without CatHub on Python 3.10 to 3.13 with current pandas, NumPy and ASE. The Cu(100) tutorial reproduces the original CatHub code's CatMAP files, and GitHub Actions checks this on every push.
 - Not covered by tests: the individual free-energy corrections, other than through the tutorial run.
+
+### History
+
+- 2026-12-06: Repository made public; runs without CatHub, with the Cu(100) tutorial checked in CI. Still needed: Unit tests for the individual gas, adsorbate and transition-state free-energy corrections. Earlier Next action: Decide when to make the repository public, then add unit tests for the gas, adsorbate and transition-state free energies.
 
 ## Milestones
 
@@ -26,7 +30,7 @@ Acceptance:
 ### M1 - Public release
 
 Acceptance:
-- [ ] Repository public
+- [x] Repository public
 - [ ] Tests cover free-energy corrections for gases, adsorbates and transition states
 
 ## Priority Backlog
