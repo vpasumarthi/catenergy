@@ -1,7 +1,9 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/catenergy-wordmark-white.svg">
-  <img src="docs/images/catenergy-wordmark.svg" alt="CatEnergy" width="360">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/catenergy-wordmark-white.svg">
+    <img src="docs/images/catenergy-wordmark.svg" alt="CatEnergy" width="360">
+  </picture>
+</p>
 
 CatEnergy turns DFT energies for a catalytic reaction network into free energies at a chosen temperature, pH and electrode potential, and writes them as input files for [CatMAP](https://github.com/SUNCAT-Center/catmap) microkinetic models.
 
