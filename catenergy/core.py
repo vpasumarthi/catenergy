@@ -162,8 +162,12 @@ def write_energies(analysis, write_species):
     if write_species['transition_states']:
         from .ts_species import TSAnalysis
         ts_analysis = TSAnalysis(analysis)
-        exec(compile(open(analysis.rxn_expressions_filepath, 'rb').read(), '<string>', 'exec'))
-        df_out = ts_analysis.write_ts_energies(df_out, locals()['rxn_expressions'])
+        # the file defines rxn_expressions; run it in its own namespace, since
+        # exec cannot add a function's local variables in Python 3.13+
+        rxn_namespace = {}
+        with open(analysis.rxn_expressions_filepath, 'rb') as rxn_file:
+            exec(compile(rxn_file.read(), '<string>', 'exec'), rxn_namespace)
+        df_out = ts_analysis.write_ts_energies(df_out, rxn_namespace['rxn_expressions'])
 
     # write corrected energy data to mkm input file
     if analysis.write_mkm_input_files:

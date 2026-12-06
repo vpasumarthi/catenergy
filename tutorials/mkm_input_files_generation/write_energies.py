@@ -5,7 +5,7 @@ Module to run CatEnergy to write mkm input files and json files
 
 from pathlib import Path
 import yaml
-from cathub.cat_energy.core import EnergeticAnalysis, write_energies
+from catenergy.core import EnergeticAnalysis, write_energies
 
 
 class ReturnValues:

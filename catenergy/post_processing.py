@@ -4,7 +4,7 @@ Module with function definitions for post-processing
 import numpy as np
 from matplotlib import pyplot as plt
 
-from cathub.cat_energy.conversion import read_reaction_expression_data
+from catenergy.conversion import read_reaction_expression_data
 
 
 def get_free_energy_change_species(df, species_name):

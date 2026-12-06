@@ -22,7 +22,7 @@ from ase.utils.forcecurve import fit_raw
 from ase.thermochemistry import HarmonicThermo
 from tabulate import tabulate
 
-from cathub.cathubsql import CathubSQL
+from .database import read_reactions
 from .io import NUM_DECIMAL_PLACES, write_columns
 from .conversion import (
     read_reaction_expression_data, 
@@ -395,8 +395,7 @@ class TSAnalysis(EnergeticAnalysis):
             DataFrame containing the computed energetics of the transition state species.
         """
         # Data from local cathub .db file
-        db = CathubSQL(filename=self.db_filepath)
-        df1 = db.get_dataframe()
+        df1 = read_reactions(self.db_filepath)
 
         desired_surface = self.system_parameters['desired_surface']
         desired_facet = self.system_parameters['desired_facet']
@@ -482,7 +481,7 @@ class TSAnalysis(EnergeticAnalysis):
                 df_activation_copy_reactant_dict_col
                 == reactants_rxn_expressions[reaction_index]].index.values
             df_indices = np.intersect1d(df_indices_reactant, df_indices_product)
-            if df_indices:
+            if df_indices.size > 0:
                 df_index_rxn_expressions.append(df_indices[0])
             else:
                 df_index_rxn_expressions.append('')
@@ -660,7 +659,7 @@ class TSAnalysis(EnergeticAnalysis):
                                     formation_energy, energy_vector, frequencies,
                                     references)),
                         columns=write_columns)
-        df_out = df_out.append(df3, ignore_index=True, sort=False)
+        df_out = pd.concat([df_out, df3], ignore_index=True, sort=False)
 
         if self.verbose:
             ts_phase_header = 'Transition State Free Energy Correction:'

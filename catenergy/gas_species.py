@@ -158,10 +158,14 @@ class GasAnalysis(EnergeticAnalysis):
 
                 if species_name in species_list:
                     species_index = species_list.index(species_name)
+                    # the DFT cell is periodic; the ideal-gas model needs only
+                    # masses and geometry, and ASE 3.25+ rejects periodic atoms
+                    gas_atoms = row.toatoms()
+                    gas_atoms.pbc = False
                     thermo = IdealGasThermo(
                         vib_energies=vibrational_energies[species_name],
                         geometry=gas_vibration_data[species_index]['geometry'],
-                        atoms=row.toatoms(),
+                        atoms=gas_atoms,
                         symmetrynumber=gas_vibration_data[species_index]['symmetry'],
                         spin=gas_vibration_data[species_index]['spin'])
                     # zero point energy correction
@@ -236,7 +240,7 @@ class GasAnalysis(EnergeticAnalysis):
                                 entropy, rhe_corr, formation_energy,
                                 energy_vector, frequencies, references)),
                         columns=write_columns)
-        df_out = df_out.append(df, ignore_index=True, sort=False)
+        df_out = pd.concat([df_out, df], ignore_index=True, sort=False)
 
         if self.verbose:
             gas_phase_header = 'Gas Phase Free Energy Correction:'

@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from ase.thermochemistry import HarmonicThermo
 from tabulate import tabulate
-from cathub.cathubsql import CathubSQL
+from .database import read_reactions
 from .io import NUM_DECIMAL_PLACES, write_columns
 from .conversion import formula_to_chemical_symbols, CM2EV, get_rhe_contribution
 from .core import EnergeticAnalysis
@@ -55,8 +55,7 @@ class AdsAnalysis(EnergeticAnalysis):
             DataFrame containing the computed energetics of the adsorbate species.
         """
         # Data from local cathub .db file
-        db = CathubSQL(filename=self.db_filepath)
-        df1 = db.get_dataframe()
+        df1 = read_reactions(self.db_filepath)
 
         desired_surface = self.system_parameters['desired_surface']
         desired_facet = self.system_parameters['desired_facet']
@@ -117,7 +116,7 @@ class AdsAnalysis(EnergeticAnalysis):
             for product in products_list[-1]:
                 if 'star' in product:
                     species_list.append(product.replace('star', ''))
-        unique_species = sorted(list(set(species_list)), key=len)
+        unique_species = sorted(set(species_list), key=lambda name: (len(name), name))  # by length, then name, so the order is the same every run
         for species_name in unique_species:
             if '-' in desired_surface:
                 surface.append(desired_surface.split('-')[0])
@@ -225,7 +224,7 @@ class AdsAnalysis(EnergeticAnalysis):
                                     entropy, rhe_corr, formation_energy,
                                     energy_vector, frequencies, references)),
                         columns=write_columns)
-        df_out = df_out.append(df3, ignore_index=True, sort=False)
+        df_out = pd.concat([df_out, df3], ignore_index=True, sort=False)
 
         if self.verbose:
             adsorbate_phase_header = 'Adsorbate Free Energy Correction:'
