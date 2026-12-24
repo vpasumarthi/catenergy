@@ -43,3 +43,4 @@ Acceptance:
 ## Later
 
 - More electrolyte and field models, and simpler configuration.
+- Add proton, hydroxide and electron species with pH dependence. An unfinished 2023 draft is in the [`proton_hydroxide_species` branch](https://github.com/vpasumarthi/CatHub/tree/proton_hydroxide_species) of the CatHub fork.
