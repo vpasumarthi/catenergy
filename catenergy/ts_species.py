@@ -489,6 +489,9 @@ class TSAnalysis(EnergeticAnalysis):
         species_list, beta_list, reactants_list, products_list = [], [], [], []
         for reaction_index in valid_ts_states_reaction_indices:
             ts_state = ts_states_rxn_expressions[reaction_index]
+            if ts_state in species_list:
+                raise ValueError(f"Duplicate transition state {ts_state}: "
+                                 "use a unique name for each reaction")
             species_list.append(ts_state)
             beta_list.append(beta_list_rxn_expressions[reaction_index])
             df_index = df_index_rxn_expressions[reaction_index]

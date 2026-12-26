@@ -95,3 +95,8 @@ def test_database_barrier_with_beta(path, first):
 def test_step_without_barrier_before_ts(path):
     rows = transitions(path, ["CO_g + *_t -> CO*_t", STEP])
     assert rows.iloc[0].rhe_corr == pytest.approx(2 * RHE)
+
+
+def test_repeated_ts_label(path):
+    with pytest.raises(ValueError, match="Duplicate transition state CO-OH2"):
+        transitions(path, [STEP, f"{END} -> CO-OH2*_t -> {START}"])
