@@ -9,6 +9,8 @@ import pytest
 from ase import Atoms
 from ase.calculators.singlepoint import SinglePointCalculator
 from ase.db import connect
+from ase.thermochemistry import HarmonicThermo
+from ase.units import invcm
 
 from catenergy import ts_species as ts
 
@@ -100,3 +102,69 @@ def test_step_without_barrier_before_ts(path):
 def test_repeated_ts_label(path):
     with pytest.raises(ValueError, match="Duplicate transition state CO-OH2"):
         transitions(path, [STEP, f"{END} -> CO-OH2*_t -> {START}"])
+
+
+def test_neb_barriers(path):
+    assert ts.get_constant_charge_barriers(path, [1, 4]) == pytest.approx(
+        (-3.15 + 4.32, -3.15 + 3.83))
+
+
+@pytest.mark.parametrize("state, sign", [("TS", -1), ("IS", 1)])
+def test_capacitor_work(state, sign):
+    actual = ts.get_constant_potential_barrier(1.29, -0.31, 0.47, state)
+    assert actual == pytest.approx(1.29 + sign * (-0.31) * 0.47 / 2)
+
+
+def test_extrapolation_slope():
+    actual = ts.get_extrapolated_barrier(0.79, 4.71, 3.82, 0.63)
+    assert actual == pytest.approx(0.79 - 0.63 * (3.82 - 4.71))
+
+
+@pytest.mark.parametrize("mode, target", [
+    ("off", 4.53), ("fixed", 4.44 + 0.17), ("potential-dependent", 4.44 + SHE),
+])
+@pytest.mark.parametrize("alkaline", [0, 0.14])
+def test_corrected_barriers(path, mode, target, alkaline):
+    settings = dict(perform=mode != "off", potential_type=mode, potential_value=0.17)
+    # This helper accepts work functions already corrected to the vacuum scale.
+    actual = ts.get_charge_extrapolated_constant_potential_barriers(
+        path, [1, 4], [4.16, 4.53, 4.91], BETA, SHE, settings, alkaline)
+    # Integrate the two slopes from their respective midpoint potentials.
+    forward = 1.17 + BETA * (target - (4.16 + 4.53) / 2) + alkaline
+    backward = 0.68 - (1 - BETA) * (target - (4.91 + 4.53) / 2) + alkaline
+    assert actual == pytest.approx((forward, backward))
+
+
+def test_fitted_barriers_and_state_energies(path):
+    modes = [217, 623, 1519]
+    rows = transitions(path, [STEP, f"{END} -> OH2-CO*_t -> {START}"],
+                       modes=[dict(species="CO-OH2", frequencies=modes, reference="synthetic")])
+    row, reverse = rows.iloc[0], rows.iloc[1]
+    forward = 0.13 * SHE**2 - 0.27 * SHE + 0.89
+    backward = 0.13 * SHE**2 - 0.27 * SHE + 1.53
+    assert row.elec_energy == pytest.approx((forward, backward))
+    assert reverse.elec_energy == pytest.approx((backward, forward))
+    assert reverse.energy_vector[0] == pytest.approx(0.23 + forward)
+    assert reverse.energy_vector[3] == pytest.approx(0.11 - 0.03)
+    assert reverse.rhe_corr == 0
+    thermo = HarmonicThermo(vib_energies=[v * invcm for v in modes])
+    u = thermo.get_internal_energy(TEMP, verbose=False)
+    minus_ts = -TEMP * thermo.get_entropy(TEMP, verbose=False)
+    assert row.zpe == pytest.approx(sum(modes) * invcm / 2)
+    assert row.enthalpy == pytest.approx(u)
+    assert row.entropy == pytest.approx(minus_ts)
+    assert row.rhe_corr == pytest.approx(2 * RHE)
+    electronic = -0.41 + backward
+    external = 0.21 - 0.13 + 0.19 * SHE - 0.12
+    assert row.formation_energy == pytest.approx(electronic + external)
+    total = electronic + u + minus_ts + 2 * RHE + external
+    assert row.energy_vector == pytest.approx(
+        [electronic, u + minus_ts, 2 * RHE, external, total, total])
+
+
+def test_hydrogen_and_product_coefficients(path):
+    step = "2H_g + 2CO*_t -> H-CO*_t -> 2H*_t + 2CO_g"
+    row = transitions(path, [step]).iloc[0]
+    assert row.rhe_corr == pytest.approx(2 * RHE)
+    assert row.energy_vector[0] == pytest.approx(0.82 + 2 * (-0.39) + 2 * 0.57)
+    assert row.energy_vector[3] == pytest.approx(2 * 0.07 + 2 * 0.34)
