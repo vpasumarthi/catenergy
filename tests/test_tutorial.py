@@ -2,9 +2,12 @@
 Regression test: run the Cu(100) tutorial and compare its CatMAP input files
 with the reference files in tests/data/cu100_reference.
 
-The reference files hold the same lines as the output of CatHub's original
-cathub.cat_energy code (Python 3.11, pandas 1.5.3, ASE 3.23.0), checked on
-2026-12-06; only the row order of adsorbates differs, which is now fixed.
+The reference files began as the output of CatHub's original cathub.cat_energy
+code (Python 3.11, pandas 1.5.3, ASE 3.23.0), checked on 2026-12-06. On
+2026-12-26 they were regenerated after a fix: C, CH, CH2, COH and CCO now take
+their energies from gases and a bare surface, not from another adsorbate. That
+changed 14 of the 48 species in each file, by up to 1.15 eV. All other values
+still match CatHub's output.
 '''
 
 import runpy

@@ -20,6 +20,42 @@ from .io import NUM_DECIMAL_PLACES, write_columns
 from .conversion import formula_to_chemical_symbols, CM2EV, get_rhe_contribution
 from .core import EnergeticAnalysis
 
+def select_gas_referenced_reactions(df):
+    '''
+    Keep the reactions that form an adsorbate from gases and a bare surface.
+
+    A reaction that starts from another adsorbate, such as COH* -> C*, gives a
+    reaction energy, not an adsorption energy.
+
+    Parameters:
+    -----------
+    df : pandas.DataFrame
+        Reactions with a single adsorbed product.
+
+    Returns:
+    --------
+    pandas.DataFrame
+        The reactions with no adsorbed species among the reactants.
+
+    Raises:
+    -------
+    ValueError
+        If an adsorbate is formed only from other adsorbates.
+    '''
+    def adsorbates(species_json):
+        return {name[:-len('star')] for name in json.loads(species_json)
+                if name.endswith('star') and name != 'star'}
+
+    from_gases = df[[not adsorbates(reactants) for reactants in df['reactants']]]
+    missing = (set().union(*map(adsorbates, df['products']))
+               - set().union(*map(adsorbates, from_gases['products'])))
+    if missing:
+        raise ValueError(
+            f"No reaction forms {', '.join(sorted(missing))} from gases and a "
+            "bare surface, so its adsorption energy cannot be computed.")
+    return from_gases
+
+
 class AdsAnalysis(EnergeticAnalysis):
     """
     Class for computing energetics of adsorbate species.
@@ -108,7 +144,7 @@ class AdsAnalysis(EnergeticAnalysis):
         for index, product in enumerate(df1['products']):
             if product.count('star') == 1 and 'star' not in json.loads(product):
                 index_list.append(index)
-        df2 = df1.iloc[index_list]
+        df2 = select_gas_referenced_reactions(df1.iloc[index_list])
 
         products_list, species_list = [], []
         for index, products_string in enumerate(df2.products):

@@ -34,7 +34,7 @@ pytest
 
 CatEnergy runs on its own: it reads the local Catalysis-Hub `.db` file with `sqlite3` and pandas, and needs no CatHub install. It works with current Python (3.10 to 3.13), pandas, NumPy and ASE.
 
-GitHub Actions runs the tests on every push. They cover the formula and species conversions, reading the database, and a full run of the Cu(100) tutorial, whose CatMAP input files must match reference files. Those reference files match the output of the original CatHub code. Open work is in [ROADMAP.md](ROADMAP.md).
+GitHub Actions runs the tests on every push. They cover the formula and species conversions, reading the database, and a full run of the Cu(100) tutorial, whose CatMAP input files must match reference files. The reference files match the output of the original CatHub code, except for 14 species whose energies changed when an error was fixed: the original code could take an adsorption energy from a reaction that starts from another adsorbate. Open work is in [ROADMAP.md](ROADMAP.md).
 
 ## History and credit
 
