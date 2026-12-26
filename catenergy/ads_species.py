@@ -31,7 +31,9 @@ def select_adsorption_reactions(df, known_species=()):
     Keep the reactions that form one adsorbate from gases and a bare surface.
 
     A reaction that starts from another adsorbate, such as COH* -> C*, gives a
-    reaction energy, not an adsorption energy.
+    reaction energy, not an adsorption energy. A reaction with a barrier comes
+    from an NEB path, often on another slab than the plain adsorption
+    calculations, so it is used only when an adsorbate has nothing else.
 
     Parameters:
     -----------
@@ -66,7 +68,11 @@ def select_adsorption_reactions(df, known_species=()):
         raise ValueError(
             f"No reaction forms {', '.join(sorted(missing))} from gases and a "
             "bare surface, so its adsorption energy cannot be computed.")
-    return df[np.array(selected, dtype=bool)]
+
+    adsorption = df[np.array(selected, dtype=bool)]
+    species = adsorption['products'].map(lambda p: get_surface_species(p)[0])
+    has_barrier = adsorption['activation_energy'].notna()
+    return adsorption[~has_barrier | ~species.isin(species[~has_barrier])]
 
 
 class AdsAnalysis(EnergeticAnalysis):

@@ -75,7 +75,8 @@ def test_lowest_site_still_wins(tutorial_db):
     with sqlite3.connect(tutorial_db) as connection:
         connection.execute('update reaction set reactants = '
                            '(select reactants from reaction where id = 14), '
-                           'reaction_energy = 0.2 where id = 21')
+                           'reaction_energy = 0.2, activation_energy = null '
+                           'where id = 21')
     assert adsorbate_energies(tutorial_db)['C'] == pytest.approx(0.2 - H2_CORRECTION)
 
 
@@ -128,3 +129,19 @@ def test_species_with_zero_amount_is_ignored(tutorial_db, column, value):
 def test_database_without_adsorbates_gives_no_adsorbates(tutorial_db):
     change_database(tutorial_db, "update reaction set facet = '111'")
     assert set(adsorbate_energies(tutorial_db)) == {'O2'}
+
+
+def test_adsorption_calculation_is_preferred_over_a_barrier_path(tutorial_db):
+    '''
+    Reaction 4 adsorbs H on the bare slab that all other adsorbates use.
+    Reaction 24 is the Volmer path, on another slab with a water layer.
+    '''
+    assert expected_energy(tutorial_db, 24) < expected_energy(tutorial_db, 4)
+    assert adsorbate_energies(tutorial_db)['H'] == pytest.approx(
+        expected_energy(tutorial_db, 4))
+
+
+def test_barrier_path_is_used_when_nothing_else_forms_the_species(tutorial_db):
+    change_database(tutorial_db, 'delete from reaction where id = 4')
+    assert adsorbate_energies(tutorial_db)['H'] == pytest.approx(
+        expected_energy(tutorial_db, 24))

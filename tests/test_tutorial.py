@@ -6,7 +6,8 @@ The reference files began as the output of CatHub's original cathub.cat_energy
 code (Python 3.11, pandas 1.5.3, ASE 3.23.0), checked on 2026-12-06.
 Gas-referenced adsorption changed 14 species. Seven chemical transition
 states now use the NEB barriers without a one-electron charge correction.
-Four overlap with the first change, so 17 of 48 energies differ per file.
+Four overlap with the first change. H now comes from the bare slab of the other
+adsorbates, which also moves H-ele, so 19 of 48 energies differ per file.
 '''
 
 import runpy

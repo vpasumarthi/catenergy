@@ -11,7 +11,7 @@ CatEnergy turns DFT energies for a catalytic reaction network into free energies
 
 ## What it does
 
-- **Free-energy analysis.** Gases use the ideal-gas approximation, adsorbates the harmonic approximation at their most stable site, and transition states come from nudged elastic band (NEB) paths at each potential.
+- **Free-energy analysis.** Gases use the ideal-gas approximation, adsorbates the harmonic approximation at their most stable site (from plain adsorption calculations where there are any, otherwise from an NEB path), and transition states come from nudged elastic band (NEB) paths at each potential.
 - **Electrode and electrolyte models.** Potentials on the standard hydrogen electrode (SHE) scale through the computational hydrogen electrode, field and solvation corrections, and charge extrapolation.
 - **Writers.** CatMAP input files for each potential, energy tables, and free-energy diagrams.
 
@@ -36,7 +36,7 @@ For steps with a transition state, include `ele_g` and an explicit `beta` for a 
 
 CatEnergy runs on its own: it reads the local Catalysis-Hub `.db` file with `sqlite3` and pandas, and needs no CatHub install. It works with current Python (3.10 to 3.13), pandas, NumPy and ASE.
 
-GitHub Actions runs the tests on every push. They cover the formula and species conversions, reading the database, and a full run of the Cu(100) tutorial, whose CatMAP input files must match reference files. The reference energies differ from the original CatHub output for 17 of 48 species. Selecting gas-referenced adsorption reactions changed 14 species. Removing the one-electron correction from seven chemical barriers changed another three species and four already affected by adsorption. Open work is in [ROADMAP.md](ROADMAP.md).
+GitHub Actions runs the tests on every push. They cover the formula and species conversions, reading the database, and a full run of the Cu(100) tutorial, whose CatMAP input files must match reference files. The reference energies differ from the original CatHub output for 19 of 48 species. Selecting gas-referenced adsorption reactions changed 14 species. Removing the one-electron correction from seven chemical barriers changed another three species and four already affected by adsorption. Taking H* from the bare slab of the other adsorbates, not from the Volmer path, changed H and H-ele. Open work is in [ROADMAP.md](ROADMAP.md).
 
 ## History and credit
 
