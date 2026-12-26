@@ -485,8 +485,6 @@ class TSAnalysis(EnergeticAnalysis):
                 df_index_rxn_expressions.append(df_indices[0])
             else:
                 df_index_rxn_expressions.append('')
-        available_df_indices = [df_index for df_index in df_index_rxn_expressions if df_index != '']
-        df_activation_rxns = df_activation.loc[available_df_indices]
 
         species_list, beta_list, reactants_list, products_list = [], [], [], []
         for reaction_index in valid_ts_states_reaction_indices:
@@ -563,12 +561,7 @@ class TSAnalysis(EnergeticAnalysis):
                 entropy.append(0.0)
 
             # RHE correction
-            reaction_index = species_list.index(species_name)
-            df_index = df_index_rxn_expressions[reaction_index]
-            if df_index != '':
-                reactants = json.loads(df_activation_rxns.reactants.loc[df_index])
-            else:
-                reactants = reactants_rxn_expressions[reaction_index]
+            reactants = reactants_list[species_index]
             rhe_corr.append(get_rhe_contribution(u_rhe, species_name,
                                                 self.reference_gases, reactants,
                                                 beta_list[species_index]))

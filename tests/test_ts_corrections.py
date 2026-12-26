@@ -90,3 +90,8 @@ def test_database_barrier_with_beta(path, first):
     assert row.rhe_corr == pytest.approx(bias)
     total = backward - 0.39 + bias + 0.07
     assert row.energy_vector == pytest.approx([backward - 0.39, 0, bias, 0.07, total, total])
+
+
+def test_step_without_barrier_before_ts(path):
+    rows = transitions(path, ["CO_g + *_t -> CO*_t", STEP])
+    assert rows.iloc[0].rhe_corr == pytest.approx(2 * RHE)
