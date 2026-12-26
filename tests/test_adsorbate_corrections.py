@@ -34,3 +34,22 @@ def test_two_adsorbates():
         pd.DataFrame(), dict(CO2gas=2, star=2), dict(CO2star=2),
         0.27, REFS, dict(CO2=0.07))
     assert value == pytest.approx((0.27 - 2 * 0.07) / 2)
+
+
+def test_facet_labels_match_filtered_sites():
+    sites = pd.DataFrame(dict(facet=["100-bridge", "100-top"],
+                              reactants=['{"CO2gas":1,"star":1}'] * 2,
+                              reaction_energy=[-0.86, -0.24]))
+    values, facets = AdsAnalysis(SimpleNamespace()).get_adsorption_energies(
+        sites, pd.DataFrame(), ["CO2", "CO2"], "CO2", [{"CO2star": 1}] * 2,
+        REFS, {}, "top", {}, -0.36, -0.81)
+    assert values[0] == pytest.approx([-0.24, 0, 0])
+    assert facets == ["100-top"]
+
+
+def test_all_facets_excluded():
+    sites = pd.DataFrame(dict(facet=["100-bridge"]))
+    with pytest.raises(ValueError, match="CO2.*top"):
+        AdsAnalysis(SimpleNamespace()).get_adsorption_energies(
+            sites, pd.DataFrame(), ["CO2"], "CO2", [{"CO2star": 1}],
+            REFS, {}, "top", {}, -0.36, -0.81)

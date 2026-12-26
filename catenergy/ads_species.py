@@ -357,12 +357,13 @@ class AdsAnalysis(EnergeticAnalysis):
         '''
         indices = [index for index, value in enumerate(species_list)
                                                         if value == species_value]
-        facet_list = df.facet.iloc[indices].tolist()
+        facet_list = []
 
         site_wise_energy_contributions = []
-        for index, reaction_index in enumerate(indices):
-            facet = facet_list[index]
+        for reaction_index in indices:
+            facet = df.facet.iloc[reaction_index]
             if facet_conditional in facet:
+                facet_list.append(facet)
                 reactants = json.loads(df.reactants.iloc[reaction_index])
                 products = products_list[reaction_index]
                 reaction_energy = df.reaction_energy.iloc[reaction_index]
@@ -379,6 +380,9 @@ class AdsAnalysis(EnergeticAnalysis):
                 site_wise_energy_contributions.append(
                                 [adsorption_energy_rhe0, rhe_energy_contribution,
                                 external_effect_contribution])
+        if not facet_list:
+            raise ValueError(f"No adsorption site for {species_value} matches facet "
+                             f"filter {facet_conditional!r}")
         return (site_wise_energy_contributions, facet_list)
 
 
