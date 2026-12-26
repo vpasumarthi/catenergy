@@ -415,13 +415,11 @@ class AdsAnalysis(EnergeticAnalysis):
             if 'star' not in product:
                 if 'gas' in product:
                     gas_product = product.replace('gas', '')
-                    if gas_product not in reference_gases:
-                        row_index = df_out.index[
-                                        df_out['species_name'] == gas_product][0]
-                        product_energy += float(
-                            df_out['formation_energy'].iloc[row_index]) * num_units
-
-                    if gas_product in dft_corrections_gases:
+                    if (gas_product not in reference_gases
+                            and gas_product + '_ref' not in reference_gases):
+                        row_index = df_out.index[df_out['species_name'] == gas_product][0]
+                        product_energy -= float(df_out.loc[row_index, 'elec_energy']) * num_units
+                    elif gas_product in dft_corrections_gases:
                         product_energy += (dft_corrections_gases[gas_product]
                                                                         * num_units)
 

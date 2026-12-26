@@ -17,3 +17,13 @@ def test_gas_reactant(shift):
     value = AdsAnalysis(SimpleNamespace()).get_adsorption_energy(
         gases, dict(COgas=2, star=1), dict(C2O2star=1), 0.27, REFS, dict(CO=shift))
     assert value == pytest.approx(0.27 + 2 * 0.64)
+
+
+@pytest.mark.parametrize("shift", [0, -0.16])
+def test_gas_product(shift):
+    gases = pd.DataFrame([dict(species_name="CO", elec_energy=0.64,
+                               formation_energy=0.64 + shift - 0.08)])
+    value = AdsAnalysis(SimpleNamespace()).get_adsorption_energy(
+        gases, dict(CO2gas=2, H2gas=2, star=1), dict(COstar=1, COgas=1, H2Ogas=2),
+        0.27, REFS, dict(CO=shift, H2=0.09))
+    assert value == pytest.approx(0.27 - 2 * 0.09 - 0.64)
