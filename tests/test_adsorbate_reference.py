@@ -25,9 +25,10 @@ REACTION_IDS = {'C': (14, 21), 'CH': (2, 15), 'CH2': (6, 22),
                 'COH': (7, 27), 'CCO': (3, 18)}
 
 
-def adsorbate_energies(db_path, u_she=-1.14):
+def adsorbate_energies(db_path, u_she=-1.14, fake_ads=None):
     '''Return the uncorrected adsorption energy of each species.'''
     config = yaml.safe_load((TUTORIAL / 'Cu_100.yaml').read_text(encoding='utf-8'))
+    config['fake_ads'].update(fake_ads or {})
     parameters = {'desired_surface': 'Cu', 'desired_facet': '100',
                   'temp': config['temp'], 'pH': config['pH'], 'u_she': u_she}
     analysis = EnergeticAnalysis(
@@ -84,3 +85,46 @@ def test_species_without_gas_reference_is_an_error(tutorial_db):
         connection.execute('delete from reaction where id = 14')
     with pytest.raises(ValueError, match=r'\bC\b.*gas'):
         adsorbate_energies(tutorial_db)
+
+
+def change_database(db_path, *statements):
+    '''Run SQL statements on a private copy of the database.'''
+    with sqlite3.connect(db_path) as connection:
+        for statement in statements:
+            connection.execute(statement)
+
+
+def test_species_formed_only_in_a_surface_step_is_an_error(tutorial_db):
+    '''COH* + H* -> CHOH* + * also needs an adsorption energy for CHOH.'''
+    change_database(tutorial_db, 'delete from reaction where id = 12')
+    with pytest.raises(ValueError, match=r'\bCHOH\b.*gas'):
+        adsorbate_energies(tutorial_db)
+
+
+def test_energy_given_in_the_settings_needs_no_reaction(tutorial_db):
+    '''A species listed in fake_ads already has its energy.'''
+    change_database(tutorial_db, 'delete from reaction where id = 14')
+    assert adsorbate_energies(tutorial_db, fake_ads={'C': 0.5})['C'] == 0.5
+
+
+def test_order_of_reactants_does_not_matter(tutorial_db):
+    change_database(tutorial_db, """update reaction set reactants =
+                    '{"H2gas": 0.5, "COHstar": 1}' where id = 21""")
+    assert adsorbate_energies(tutorial_db)['C'] == pytest.approx(
+        expected_energy(tutorial_db, 14))
+
+
+@pytest.mark.parametrize('column, value', [
+    ('reactants',
+     '{"COgas": 1, "H2Ogas": -1.0, "H2gas": 1, "star": 1, "COstar": 0}'),
+    ('products', '{"Cstar": 1, "star": 0}')])
+def test_species_with_zero_amount_is_ignored(tutorial_db, column, value):
+    expected = expected_energy(tutorial_db, 14)
+    change_database(tutorial_db,
+                    f"update reaction set {column} = '{value}' where id = 14")
+    assert adsorbate_energies(tutorial_db)['C'] == pytest.approx(expected)
+
+
+def test_database_without_adsorbates_gives_no_adsorbates(tutorial_db):
+    change_database(tutorial_db, "update reaction set facet = '111'")
+    assert set(adsorbate_energies(tutorial_db)) == {'O2'}

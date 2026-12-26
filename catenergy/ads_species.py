@@ -20,9 +20,15 @@ from .io import NUM_DECIMAL_PLACES, write_columns
 from .conversion import formula_to_chemical_symbols, CM2EV, get_rhe_contribution
 from .core import EnergeticAnalysis
 
-def select_gas_referenced_reactions(df):
+def get_surface_species(species_json):
+    '''Return the names of the adsorbates in a reaction side ('' for a bare site).'''
+    return [name[:-len('star')] for name, amount in json.loads(species_json).items()
+            if name.endswith('star') and amount]
+
+
+def select_adsorption_reactions(df, known_species=()):
     '''
-    Keep the reactions that form an adsorbate from gases and a bare surface.
+    Keep the reactions that form one adsorbate from gases and a bare surface.
 
     A reaction that starts from another adsorbate, such as COH* -> C*, gives a
     reaction energy, not an adsorption energy.
@@ -30,30 +36,37 @@ def select_gas_referenced_reactions(df):
     Parameters:
     -----------
     df : pandas.DataFrame
-        Reactions with a single adsorbed product.
+        Reactions read from the database.
+    known_species : iterable of str
+        Adsorbates whose energies are already given, so they need no reaction.
 
     Returns:
     --------
     pandas.DataFrame
-        The reactions with no adsorbed species among the reactants.
+        The reactions that give an adsorption energy.
 
     Raises:
     -------
     ValueError
-        If an adsorbate is formed only from other adsorbates.
+        If an adsorbate is formed only in reactions that cannot give its
+        adsorption energy.
     '''
-    def adsorbates(species_json):
-        return {name[:-len('star')] for name in json.loads(species_json)
-                if name.endswith('star') and name != 'star'}
+    formed, selected_species, selected = set(), set(), []
+    for reactants, products in zip(df['reactants'], df['products']):
+        product_species = get_surface_species(products)
+        is_adsorption = (len(product_species) == 1 and product_species != ['']
+                         and not any(get_surface_species(reactants)))
+        selected.append(is_adsorption)
+        formed.update(product_species)
+        if is_adsorption:
+            selected_species.update(product_species)
 
-    from_gases = df[[not adsorbates(reactants) for reactants in df['reactants']]]
-    missing = (set().union(*map(adsorbates, df['products']))
-               - set().union(*map(adsorbates, from_gases['products'])))
+    missing = formed - selected_species - set(known_species) - {''}
     if missing:
         raise ValueError(
             f"No reaction forms {', '.join(sorted(missing))} from gases and a "
             "bare surface, so its adsorption energy cannot be computed.")
-    return from_gases
+    return df[np.array(selected, dtype=bool)]
 
 
 class AdsAnalysis(EnergeticAnalysis):
@@ -138,20 +151,11 @@ class AdsAnalysis(EnergeticAnalysis):
             frequencies.append([])
             references.append('Fake ads')
 
-        # simple reaction species: only one active product and filter out reactions
-        # without any adsorbed species
-        index_list = []
-        for index, product in enumerate(df1['products']):
-            if product.count('star') == 1 and 'star' not in json.loads(product):
-                index_list.append(index)
-        df2 = select_gas_referenced_reactions(df1.iloc[index_list])
+        df2 = select_adsorption_reactions(df1, self.fake_ads)
 
-        products_list, species_list = [], []
-        for index, products_string in enumerate(df2.products):
-            products_list.append(json.loads(products_string))
-            for product in products_list[-1]:
-                if 'star' in product:
-                    species_list.append(product.replace('star', ''))
+        products_list = [json.loads(products) for products in df2['products']]
+        species_list = [get_surface_species(products)[0]
+                        for products in df2['products']]
         unique_species = sorted(set(species_list), key=lambda name: (len(name), name))  # by length, then name, so the order is the same every run
         for species_name in unique_species:
             if '-' in desired_surface:
