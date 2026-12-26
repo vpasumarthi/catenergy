@@ -439,7 +439,7 @@ class TSAnalysis(EnergeticAnalysis):
         charge_extrapolated_constant_potential_barriers = []
         dft_corr, zpe, enthalpy, entropy, rhe_corr = [], [], [], [], []
         term1_forward_list, term4_forward_list = [], []
-        formation_energy, alk_corr, energy_vector, frequencies = [], [], [], []
+        formation_energy, energy_vector, frequencies = [], [], []
         references = []
 
         # simple reaction species: only one active product and filter out
@@ -510,6 +510,12 @@ class TSAnalysis(EnergeticAnalysis):
                 products_list.append(json.loads(
                     df_activation.products.loc[df_index]))
                 neb_image_id_range = self.ts_data['ts_states'][ts_state]['neb_image_id_range']
+                # Only one-electron reductions use the -beta and 1-beta charge pair.
+                if beta_list[-1] is None:
+                    charge_extrapolated_constant_potential_barriers.append(
+                        get_constant_charge_barriers(self.db_filepath, neb_image_id_range))
+                    continue
+
                 species_workfunction_data = self.ts_data['ts_states'][ts_state]['wf_data']
                 corrected_species_workfunction_data = []
                 for workfunction_value in species_workfunction_data:
@@ -518,12 +524,11 @@ class TSAnalysis(EnergeticAnalysis):
                             workfunction_value - self.ts_data['phi_correction'])
                     else:
                         corrected_species_workfunction_data.append(float('nan'))
-                alk_corr.append(self.ts_data['alk_corr'] if beta_list[-1] else 0.0)
                 charge_extrapolated_constant_potential_barriers.append(
                     get_charge_extrapolated_constant_potential_barriers(
                         self.db_filepath, neb_image_id_range,
                         corrected_species_workfunction_data, beta_list[-1], u_she,
-                        self.ts_data['extrapolation'], alk_corr[-1]))
+                        self.ts_data['extrapolation'], self.ts_data['alk_corr']))
             else:
                 sys.exit(f"Barrier data for {ts_state} not found. Exiting...")
 

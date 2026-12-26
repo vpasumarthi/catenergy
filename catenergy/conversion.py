@@ -36,19 +36,17 @@ def read_reaction_expression_data(rxn_expression):
         - reactant_dict (dict): Dictionary of reactant species with their quantities.
         - product_dict (dict): Dictionary of product species with their quantities.
         - ts_state (str): Transition state species, if present.
-        - beta (float): Beta value for the reaction, default is 0.0 if not specified.
+        - beta (float or None): Transfer coefficient, or None if omitted.
     '''
     discard_species_list = ['*_t', '_t', '_g']
     reactant_discard_species_list = ['_t', '_g']
-    if ';' in rxn_expression:
-        (rxn, beta) = rxn_expression.split(';')
-    else:
-        rxn = rxn_expression
-        beta = 0.0  # chemical reaction if beta not specified
-
-    if isinstance(beta, str):
-        if '=' in beta:
-            beta = float(beta.split('=')[1])
+    rxn, sep, option = rxn_expression.partition(';')
+    beta = None
+    if sep:
+        key, _, value = option.partition('=')
+        if key.strip() != 'beta' or not value.strip():
+            raise ValueError(f"Expected beta=<value> in {rxn_expression}")
+        beta = float(value)
 
     rxn_no_spaces = re.sub(' ', '', rxn)
     split_rxn = re.split('->|<->', rxn_no_spaces)
@@ -107,6 +105,19 @@ def read_reaction_expression_data(rxn_expression):
 
     for discard_species in discard_species_list:
         ts_state = ts_state.replace(discard_species, '')
+    if ts_state:
+        def electrons(terms):
+            return sum(int(m[1] or 1) for term in terms
+                       if (m := re.fullmatch(r'(\d*)ele_g', term)))
+
+        transferred = electrons(reactant_list) - electrons(product_list)
+        if transferred not in (0, 1):
+            raise ValueError(f"{ts_state}: only chemical steps and one-electron reductions are supported")
+        if transferred and beta is None:
+            raise ValueError(f"{ts_state}: electron transfer requires beta")
+        if not transferred and beta is not None:
+            raise ValueError(f"{ts_state}: beta requires electron transfer")
+
     return (reactant_dict, product_dict, ts_state, beta)
 
 
@@ -441,7 +452,7 @@ def get_rhe_contribution(u_rhe, species_value, reference_gases,
     # u_she = UM_PZC + d * epsilon
     # u_rhe = u_she + 0.059 * pH
 
-    if beta:
+    if beta is not None:
         rhe_energy_contribution = - (1 - beta) * u_rhe
     else:
         rhe_energy_contribution = n * u_rhe

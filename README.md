@@ -30,11 +30,13 @@ pytest
 
 `tutorials/mkm_input_files_generation/` runs CatEnergy on Cu(100) for CO reduction and writes CatMAP input files across a range of potentials. Settings are in `Cu_100.yaml`; run `write_energies.py` from that folder.
 
+For steps with a transition state, include `ele_g` and an explicit `beta` for a one-electron reduction. Zero is a valid `beta`. For a chemical step, omit both. CatEnergy uses the NEB barriers directly for chemical steps unless a barrier fit is supplied.
+
 ## Status
 
 CatEnergy runs on its own: it reads the local Catalysis-Hub `.db` file with `sqlite3` and pandas, and needs no CatHub install. It works with current Python (3.10 to 3.13), pandas, NumPy and ASE.
 
-GitHub Actions runs the tests on every push. They cover the formula and species conversions, reading the database, and a full run of the Cu(100) tutorial, whose CatMAP input files must match reference files. The reference files match the output of the original CatHub code, except for 14 species whose energies changed when an error was fixed: the original code could take an adsorption energy from a reaction that starts from another adsorbate. Open work is in [ROADMAP.md](ROADMAP.md).
+GitHub Actions runs the tests on every push. They cover the formula and species conversions, reading the database, and a full run of the Cu(100) tutorial, whose CatMAP input files must match reference files. The reference energies differ from the original CatHub output for 17 of 48 species. Selecting gas-referenced adsorption reactions changed 14 species. Removing the one-electron correction from seven chemical barriers changed another three species and four already affected by adsorption. Open work is in [ROADMAP.md](ROADMAP.md).
 
 ## History and credit
 
