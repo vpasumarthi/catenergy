@@ -504,7 +504,7 @@ class TSAnalysis(EnergeticAnalysis):
                 if 'backward' in species_barrier_fit:
                     barrier_data[1] = np.poly1d(species_barrier_fit['backward'])(u_she)
                 charge_extrapolated_constant_potential_barriers.append(tuple(barrier_data))
-            elif df_index and ts_state in self.ts_data['ts_states']:
+            elif df_index != '' and ts_state in self.ts_data['ts_states']:
                 reactants_list.append(json.loads(
                     df_activation.reactants.loc[df_index]))
                 products_list.append(json.loads(
@@ -565,7 +565,7 @@ class TSAnalysis(EnergeticAnalysis):
             # RHE correction
             reaction_index = species_list.index(species_name)
             df_index = df_index_rxn_expressions[reaction_index]
-            if df_index:
+            if df_index != '':
                 reactants = json.loads(df_activation_rxns.reactants.loc[df_index])
             else:
                 reactants = reactants_rxn_expressions[reaction_index]
