@@ -434,11 +434,9 @@ class AdsAnalysis(EnergeticAnalysis):
                                 and (gas_product + '_ref') not in reference_gases):
                         row_index = (df_out.index[df_out['species_name']
                                                                 == gas_product][0])
-                        reactant_energy += (
-                                float(df_out['formation_energy'].iloc[row_index])
-                                * num_units)
-
-                    if gas_product in dft_corrections_gases:
+                        # elec_energy already uses corrected reservoirs, before gas shifts.
+                        reactant_energy -= float(df_out.loc[row_index, 'elec_energy']) * num_units
+                    elif gas_product in dft_corrections_gases:
                         reactant_energy += (dft_corrections_gases[gas_product]
                                             * num_units)
 
