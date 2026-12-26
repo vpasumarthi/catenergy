@@ -27,3 +27,10 @@ def test_gas_product(shift):
         gases, dict(CO2gas=2, H2gas=2, star=1), dict(COstar=1, COgas=1, H2Ogas=2),
         0.27, REFS, dict(CO=shift, H2=0.09))
     assert value == pytest.approx(0.27 - 2 * 0.09 - 0.64)
+
+
+def test_two_adsorbates():
+    value = AdsAnalysis(SimpleNamespace()).get_adsorption_energy(
+        pd.DataFrame(), dict(CO2gas=2, star=2), dict(CO2star=2),
+        0.27, REFS, dict(CO2=0.07))
+    assert value == pytest.approx((0.27 - 2 * 0.07) / 2)

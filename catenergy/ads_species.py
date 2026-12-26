@@ -440,4 +440,7 @@ class AdsAnalysis(EnergeticAnalysis):
 
         # Compute Adsorption Energy at u_rhe = 0 V
         adsorption_energy_rhe0 = reaction_energy + product_energy - reactant_energy
-        return adsorption_energy_rhe0
+        # CatHub stores the energy for the full reaction.
+        count = next(n for name, n in products.items() if name.endswith('star')
+                     and name != 'star' and n)
+        return adsorption_energy_rhe0 / count
